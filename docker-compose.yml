@@ -1,0 +1,39 @@
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "34222:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - postgres_db
+
+  python_collector:
+    build: .
+    container_name: python_collector
+    restart: unless-stopped
+    pid: "host"
+    env_file: .env
+    volumes:
+      - /:/hostfs:ro
+    depends_on:
+      - postgres_db
+
+volumes:
+  pg_data:
+  grafana_data:
